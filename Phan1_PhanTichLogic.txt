@@ -1,0 +1,87 @@
+PHAN 1 - PHAN TICH LOGIC
+
+1. Phan tich co che hien tai
+
+Trong he thong dang su dung Access Token va Refresh Token, Refresh Token thuong
+duoc luu trong database de cap lai Access Token khi Access Token het han. Co che
+hien tai gia dinh chi co cac thao tac co ban:
+
+- Tao Refresh Token cho nguoi dung sau khi dang nhap.
+- Tim Refresh Token theo chuoi token.
+- Xoa mot Refresh Token cu the khi nguoi dung dang xuat.
+
+Co che nay chi xu ly tot truong hop don gian: nguoi dung dang xuat khoi dung
+phien hien tai va server xoa dung token do. Tuy nhien, no khong dap ung tot bai
+toan quan ly nhieu thiet bi, vi he thong khong biet token nao thuoc dien thoai,
+token nao thuoc may tinh bang, token nao thuoc trinh duyet khac.
+
+2. Danh gia hieu qua khi dang xuat tren nhieu thiet bi
+
+Neu nguoi dung dang nhap tren nhieu thiet bi, moi thiet bi se co mot Refresh
+Token rieng. Khi endpoint logout chi xoa token cu the, cac token tren thiet bi
+khac van con hieu luc. Dieu nay co the dung trong truong hop nguoi dung chi muon
+dang xuat phien hien tai, nhung khong du an toan neu nguoi dung muon dang xuat
+tat ca thiet bi sau khi nghi ngo tai khoan bi lo hoac thiet bi bi mat.
+
+Van de lon nhat la Refresh Token hien tai khong co deviceId. Neu khong dinh danh
+duoc thiet bi/phien, server khong the thu hoi chinh xac token cua tung phien.
+Server chi co the xoa theo token hoac xoa tat ca token cua user, nhung khong co
+cach quan ly linh hoat o muc tung thiet bi.
+
+3. Han che hien co
+
+- Khong co deviceId nen khong the biet Refresh Token thuoc thiet bi nao.
+- Logout hien tai chi vo hieu hoa mot token cu the, chua co API logout tat ca
+  thiet bi.
+- Khong co co che xoa Refresh Token het han, lam database tich tu du lieu thua.
+- Token cu da het han van ton tai trong database, lam tang rui ro neu database
+  hoac logic validate co loi.
+- Khong co thao tac xoa theo userId va deviceId, nen kho thu hoi dung phien.
+- Neu nguoi dung mat thiet bi, he thong khong co cach nhanh gon de vo hieu hoa
+  toan bo phien cua user.
+
+4. Phuong an cai tien
+
+Mo rong RefreshToken entity:
+- Bo sung deviceId kieu String.
+- Moi Refresh Token phai gan voi mot userId va mot deviceId.
+- deviceId co the do client gui len thong qua header/request body, hoac server
+  tao UUID khi dang nhap neu client khong gui.
+
+Cai tien createRefreshToken:
+- Phuong thuc tao Refresh Token nhan them deviceId.
+- Neu deviceId rong/null, server tao UUID moi.
+- Token moi duoc luu voi userId, deviceId, chuoi token va expiryDate.
+
+Cai tien logout:
+- Endpoint /api/auth/logout nhan userId va deviceId.
+- Server chi xoa Refresh Token cua dung userId va deviceId, tuong ung phien hien
+  tai.
+
+Them logoutAllDevices:
+- Endpoint /api/auth/logoutAllDevices nhan userId.
+- Server xoa toan bo Refresh Token dang luu cua userId.
+- Nen dung @Transactional khi xoa nhieu ban ghi de dam bao tinh toan ven.
+
+Tu dong don dep token het han:
+- Bo sung phuong thuc deleteByExpiryDateBefore(Instant now) trong repository.
+- Bo sung cleanupExpiredTokens() trong RefreshTokenService.
+- Mot @Scheduled task co the goi cleanupExpiredTokens() dinh ky, vi du moi ngay
+  hoac moi gio, de xoa token het han.
+
+5. Tam quan trong cua deviceId
+
+deviceId la khoa nghiep vu giup phan biet cac phien lam viec cua cung mot nguoi
+dung. Khi co deviceId, he thong co the:
+
+- Dang xuat dung phien hien tai ma khong anh huong thiet bi khac.
+- Dang xuat toan bo thiet bi khi nguoi dung yeu cau.
+- Hien thi danh sach phien/thiet bi dang hoat dong neu can mo rong.
+- Giam rui ro truy cap trai phep khi mot thiet bi bi that lac hoac bi danh cap.
+
+Ket luan:
+
+Co che hien tai chi xoa Refresh Token cu the nen chua du linh hoat va chua du an
+toan cho he thong thanh toan dien tu co nhieu thiet bi. Can bo sung deviceId,
+them API logout theo phien, API logout tat ca thiet bi, va co ham don dep token
+het han de dam bao bao mat va toi uu tai nguyen database.
